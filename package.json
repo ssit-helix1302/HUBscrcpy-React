@@ -15,8 +15,8 @@
     "start": "npm run build && electron .",
     "lint": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "test": "tsx --test tests/parsers.test.ts",
-    "pack:win": "npm run build && electron-builder --win --x64",
-    "pack:linux": "npm run build && electron-builder --linux --x64"
+    "pack:win": "npm run build && electron-builder --win --x64 --publish never",
+    "pack:linux": "npm run build && electron-builder --linux --x64 --publish never"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
