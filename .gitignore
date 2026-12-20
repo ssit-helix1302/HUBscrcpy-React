@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-electron/
+release/
+resources/scrcpy/*
+!resources/scrcpy/.gitkeep
+*.log
+.DS_Store
+Thumbs.db

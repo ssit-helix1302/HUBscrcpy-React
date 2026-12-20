@@ -1,0 +1,47 @@
+{
+  "name": "hubscrcpy-react",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Cross-platform desktop GUI controller and multi-instance launcher for scrcpy, built with Electron, React, and TypeScript.",
+  "author": "HUBscrcpy",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev:renderer": "vite --port=5173 --strictPort",
+    "dev:electron": "tsc -p tsconfig.electron.json && electron .",
+    "dev": "concurrently -k \"npm run dev:renderer\" \"wait-on http://127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 npm run dev:electron\"",
+    "build:renderer": "vite build",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "npm run build:renderer && npm run build:electron",
+    "start": "npm run build && electron .",
+    "lint": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "tsx --test tests/parsers.test.ts",
+    "pack:win": "npm run build && electron-builder --win --x64",
+    "pack:linux": "npm run build && electron-builder --linux --x64"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.18",
+    "@vitejs/plugin-react": "^4.7.0",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "electron": "^35.2.1",
+    "electron-builder": "^26.0.12",
+    "tailwindcss": "^4.1.18",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "wait-on": "^8.0.3"
+  },
+  "allowScripts": {
+    "electron@35.7.5": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true
+  }
+}

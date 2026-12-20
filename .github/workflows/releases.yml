@@ -1,0 +1,114 @@
+name: Releases
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+      scrcpy_version:
+        description: "Bundled Genymobile/scrcpy release tag"
+        required: true
+        default: "v3.2"
+
+permissions:
+  contents: write
+
+env:
+  SCRCPY_VERSION: ${{ github.event.inputs.scrcpy_version || 'v3.2' }}
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  build-windows:
+    name: Build Windows (x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Download and bundle scrcpy (${{ env.SCRCPY_VERSION }})
+        shell: pwsh
+        run: |
+          $url = "https://github.com/Genymobile/scrcpy/releases/download/$env:SCRCPY_VERSION/scrcpy-win64-$env:SCRCPY_VERSION.zip"
+          Invoke-WebRequest -Uri $url -OutFile scrcpy-win64.zip
+          Expand-Archive -Path scrcpy-win64.zip -DestinationPath scrcpy_tmp -Force
+          $inner = Get-ChildItem -Path scrcpy_tmp -Directory | Select-Object -First 1
+          New-Item -ItemType Directory -Path resources/scrcpy -Force | Out-Null
+          Copy-Item -Path "$($inner.FullName)\*" -Destination resources/scrcpy -Recurse -Force
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Windows installers
+        run: npm run pack:win
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-assets
+          path: |
+            release/*.exe
+            release/*.blockmap
+
+  build-linux:
+    name: Build Linux (x86_64)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Download and bundle scrcpy (${{ env.SCRCPY_VERSION }})
+        run: |
+          URL="https://github.com/Genymobile/scrcpy/releases/download/${SCRCPY_VERSION}/scrcpy-linux-x86_64-${SCRCPY_VERSION}.tar.gz"
+          curl -fSL "$URL" -o scrcpy-linux.tar.gz
+          mkdir -p scrcpy_tmp resources/scrcpy
+          tar -xzf scrcpy-linux.tar.gz -C scrcpy_tmp --strip-components=1
+          cp -a scrcpy_tmp/. resources/scrcpy/
+          chmod +x resources/scrcpy/scrcpy resources/scrcpy/adb || true
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Linux packages
+        run: npm run pack:linux
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-assets
+          path: |
+            release/*.AppImage
+            release/*.tar.gz
+
+  publish-release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: artifacts/**/*
